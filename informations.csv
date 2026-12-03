@@ -1,0 +1,12 @@
+Variable,Description
+Gender,Male or Female
+Married,Whether the applicant is married (Yes or No)
+Dependents,"Number of dependents (0, 1, 2, or 3+)"
+Education,Graduate or Not Graduate
+Self_Employed,Whether the applicant is self-employed (Yes or No)
+ApplicantIncome,Applicant's income
+CoapplicantIncome,Co-applicant's income
+LoanAmount,Loan amount in thousands
+Loan_Amount_Term,Term of the loan in months
+Credit_History,"Credit history meets guidelines (1 = yes, 0 = no)"
+Property_Area,"Urban, Semiurban, or Rural"
