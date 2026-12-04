@@ -4,7 +4,7 @@ Married,Whether the applicant is married
 Self-employed,Whether the applicant is self-employed
 Education,Graduate or Not Graduate
 Number of dependents,"0, 1, 2, or 3+"
-Credit history meets guidelines,Yes if the applicant has a record of repaying past debts
+Credit score,"The applicant's credit score, from 300 to 850 (670 or higher meets the guidelines)"
 Applicant's monthly income,"The applicant's income per month, in dollars"
 Co-applicant's monthly income,"The co-applicant's income per month, in dollars (0 if none)"
 Loan amount,"The full amount requested, in dollars"

@@ -18,7 +18,34 @@ def load_csv(path):
     return pd.read_csv(path)
 
 
-app_mode = st.sidebar.selectbox("Select Page", ["Home", "Prediction"])
+# Credit score bands (FICO scale, 300 to 850), lowest score in each band.
+CREDIT_SCORE_BANDS = [
+    (800, "Exceptional"),
+    (740, "Very good"),
+    (670, "Good"),
+    (580, "Fair"),
+    (300, "Poor"),
+]
+# The model was trained on a yes/no "credit history meets guidelines" field,
+# so a score at or above this cutoff counts as meeting the guidelines.
+CREDIT_SCORE_CUTOFF = 670
+
+
+def evaluate_credit_score(score):
+    """Rate a credit score and decide whether it meets the lending guidelines.
+
+    Returns (rating, meets_guidelines), e.g. ("Good", True) for 700.
+    """
+    rating = next(name for floor, name in CREDIT_SCORE_BANDS if score >= floor)
+    return rating, score >= CREDIT_SCORE_CUTOFF
+
+
+def go_to_prediction():
+    """Switch the page menu to the Prediction form."""
+    st.session_state.page = "Prediction"
+
+
+app_mode = st.sidebar.selectbox("Select Page", ["Home", "Prediction"], key="page")
 st.sidebar.caption("Home introduces the app. Prediction checks a loan request.")
 
 if app_mode == "Home":
@@ -26,9 +53,9 @@ if app_mode == "Home":
     st.image("loan_image.jpg")
     st.write(
         "Find out whether a loan request is likely to be approved. "
-        "Choose **Prediction** from the menu on the left, fill in the form, "
-        "and click **Predict**."
+        "Fill in a short form and click **Predict**."
     )
+    st.button("Check a loan request", type="primary", on_click=go_to_prediction)
     st.write("@DSU for learning purposes only")
 
 elif app_mode == "Prediction":
@@ -50,11 +77,13 @@ elif app_mode == "Prediction":
             Dependents = st.radio(
                 "Number of dependents", ("0", "1", "2", "3+"), horizontal=True
             )
-            Credit_History = st.radio(
-                "Credit history meets guidelines",
-                ("Yes", "No"),
-                horizontal=True,
-                help="Choose Yes if the applicant has a record of repaying past debts.",
+            credit_score = st.number_input(
+                "Credit score",
+                min_value=300, max_value=850, value=700, step=1,
+                help=(
+                    "The applicant's credit score, from 300 to 850. "
+                    f"A score of {CREDIT_SCORE_CUTOFF} or higher meets the lending guidelines."
+                ),
             )
 
         st.subheader("Income")
@@ -96,6 +125,7 @@ elif app_mode == "Prediction":
         st.dataframe(load_csv("informations.csv"), hide_index=True)
 
     if submitted:
+        credit_rating, meets_guidelines = evaluate_credit_score(credit_score)
         # One row, encoded the same way the model was trained (see train_model.py).
         # The model was trained with the loan amount in thousands of dollars.
         sample = {
@@ -103,7 +133,7 @@ elif app_mode == "Prediction":
             "CoapplicantIncome": CoapplicantIncome,
             "LoanAmount": loan_dollars / 1000,
             "Loan_Amount_Term": float(Loan_Amount_Term),
-            "Credit_History": 1.0 if Credit_History == "Yes" else 0.0,
+            "Credit_History": 1.0 if meets_guidelines else 0.0,
             "Male": int(Gender == "Male"),
             "Married_yes": int(Married == "Yes"),
             "Dependents_0": int(Dependents == "0"),
@@ -129,9 +159,21 @@ elif app_mode == "Prediction":
         else:
             st.error("According to our calculations, you will not get the loan from the bank.")
 
-        m1, m2, m3 = st.columns(3)
+        m1, m2, m3, m4 = st.columns(4)
         m1.metric("Chance of approval", f"{probability:.0%}")
-        m2.metric("Loan amount", f"${loan_dollars:,.0f}")
-        m3.metric("Combined monthly income", f"${ApplicantIncome + CoapplicantIncome:,.0f}")
+        m2.metric("Credit score", f"{credit_score}", credit_rating, delta_color="off")
+        m3.metric("Loan amount", f"${loan_dollars:,.0f}")
+        m4.metric("Monthly income", f"${ApplicantIncome + CoapplicantIncome:,.0f}")
+
+        if meets_guidelines:
+            st.caption(
+                f"A credit score of {credit_score} is rated {credit_rating} and meets "
+                f"the lending guidelines ({CREDIT_SCORE_CUTOFF} or higher)."
+            )
+        else:
+            st.caption(
+                f"A credit score of {credit_score} is rated {credit_rating}, which is below "
+                f"the {CREDIT_SCORE_CUTOFF} needed to meet the lending guidelines."
+            )
 
         st.image("6m-rain.gif" if prediction[0] == 1 else "green-cola-no.gif")
