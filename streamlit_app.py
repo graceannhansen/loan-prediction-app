@@ -50,12 +50,12 @@ st.sidebar.caption("Home introduces the app. Prediction checks a loan request.")
 
 if app_mode == "Home":
     st.title("LOAN PREDICTION :")
-    st.image("loan_image.jpg")
     st.write(
         "Find out whether a loan request is likely to be approved. "
         "Fill in a short form and click **Predict**."
     )
     st.button("Check a loan request", type="primary", on_click=go_to_prediction)
+    st.image("loan_image.jpg", width=320)
     st.write("@DSU for learning purposes only")
 
 elif app_mode == "Prediction":
