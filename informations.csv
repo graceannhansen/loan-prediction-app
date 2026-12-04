@@ -1,12 +1,12 @@
-Variable,Description
+Field,What to enter
 Gender,Male or Female
-Married,Whether the applicant is married (Yes or No)
-Dependents,"Number of dependents (0, 1, 2, or 3+)"
+Married,Whether the applicant is married
+Self-employed,Whether the applicant is self-employed
 Education,Graduate or Not Graduate
-Self_Employed,Whether the applicant is self-employed (Yes or No)
-ApplicantIncome,Applicant's income
-CoapplicantIncome,Co-applicant's income
-LoanAmount,Loan amount in thousands
-Loan_Amount_Term,Term of the loan in months
-Credit_History,"Credit history meets guidelines (1 = yes, 0 = no)"
-Property_Area,"Urban, Semiurban, or Rural"
+Number of dependents,"0, 1, 2, or 3+"
+Credit history meets guidelines,Yes if the applicant has a record of repaying past debts
+Applicant's monthly income,"The applicant's income per month, in dollars"
+Co-applicant's monthly income,"The co-applicant's income per month, in dollars (0 if none)"
+Loan amount,"The full amount requested, in dollars"
+Loan term,"Length of the loan in months (360 = 30 years)"
+Property area,"Urban, Semiurban, or Rural"

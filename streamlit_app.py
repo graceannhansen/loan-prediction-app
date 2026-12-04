@@ -19,69 +19,119 @@ def load_csv(path):
 
 
 app_mode = st.sidebar.selectbox("Select Page", ["Home", "Prediction"])
+st.sidebar.caption("Home introduces the app. Prediction checks a loan request.")
 
 if app_mode == "Home":
     st.title("LOAN PREDICTION :")
     st.image("loan_image.jpg")
+    st.write(
+        "Find out whether a loan request is likely to be approved. "
+        "Choose **Prediction** from the menu on the left, fill in the form, "
+        "and click **Predict**."
+    )
     st.write("@DSU for learning purposes only")
 
 elif app_mode == "Prediction":
     st.title("Loan Prediction")
-    st.write(load_csv("informations.csv"))
-
-    st.subheader(
-        "Fill in the client's information in the sidebar, then click Predict "
-        "to get a reply to the loan request."
+    st.write(
+        "Fill in the form and click **Predict**. "
+        "Type each number directly or use the + and - buttons."
     )
 
-    st.sidebar.header("Information about the client :")
-    Gender = st.sidebar.radio("Gender", ("Male", "Female"))
-    Married = st.sidebar.radio("Married", ("No", "Yes"))
-    Self_Employed = st.sidebar.radio("Self Employed", ("No", "Yes"))
-    Dependents = st.sidebar.radio("Dependents", options=["0", "1", "2", "3+"])
-    Education = st.sidebar.radio("Education", ("Graduate", "Not Graduate"))
-    ApplicantIncome = st.sidebar.slider("ApplicantIncome", 0, 10000, 0)
-    CoapplicantIncome = st.sidebar.slider("CoapplicantIncome", 0, 10000, 0)
-    LoanAmount = st.sidebar.slider("LoanAmount in K$", 9.0, 700.0, 200.0)
-    Loan_Amount_Term = st.sidebar.selectbox(
-        "Loan_Amount_Term",
-        (12.0, 36.0, 60.0, 84.0, 120.0, 180.0, 240.0, 300.0, 360.0, 480.0),
-        index=8,
-    )
-    Credit_History = st.sidebar.radio("Credit_History", (0.0, 1.0))
-    Property_Area = st.sidebar.radio("Property_Area", ("Rural", "Urban", "Semiurban"))
+    with st.form("loan_form"):
+        st.subheader("About the applicant")
+        col1, col2 = st.columns(2)
+        with col1:
+            Gender = st.radio("Gender", ("Male", "Female"), horizontal=True)
+            Married = st.radio("Married", ("No", "Yes"), horizontal=True)
+            Self_Employed = st.radio("Self-employed", ("No", "Yes"), horizontal=True)
+        with col2:
+            Education = st.radio("Education", ("Graduate", "Not Graduate"), horizontal=True)
+            Dependents = st.radio(
+                "Number of dependents", ("0", "1", "2", "3+"), horizontal=True
+            )
+            Credit_History = st.radio(
+                "Credit history meets guidelines",
+                ("Yes", "No"),
+                horizontal=True,
+                help="Choose Yes if the applicant has a record of repaying past debts.",
+            )
 
-    # One row, encoded the same way the model was trained (see train_model.py)
-    sample = {
-        "ApplicantIncome": ApplicantIncome,
-        "CoapplicantIncome": CoapplicantIncome,
-        "LoanAmount": LoanAmount,
-        "Loan_Amount_Term": Loan_Amount_Term,
-        "Credit_History": Credit_History,
-        "Male": int(Gender == "Male"),
-        "Married_yes": int(Married == "Yes"),
-        "Dependents_0": int(Dependents == "0"),
-        "Dependents_1": int(Dependents == "1"),
-        "Dependents_2": int(Dependents == "2"),
-        "Dependents_3+": int(Dependents == "3+"),
-        "Graduate": int(Education == "Graduate"),
-        "Self_Employed_yes": int(Self_Employed == "Yes"),
-        "Rural": int(Property_Area == "Rural"),
-        "Semiurban": int(Property_Area == "Semiurban"),
-        "Urban": int(Property_Area == "Urban"),
-    }
+        st.subheader("Income")
+        col3, col4 = st.columns(2)
+        with col3:
+            ApplicantIncome = st.number_input(
+                "Applicant's monthly income ($)",
+                min_value=0, value=5000, step=100,
+                help="Income before taxes, per month. Example: 5000",
+            )
+        with col4:
+            CoapplicantIncome = st.number_input(
+                "Co-applicant's monthly income ($)",
+                min_value=0, value=0, step=100,
+                help="Enter 0 if there is no co-applicant.",
+            )
 
-    if st.button("Predict"):
+        st.subheader("About the loan")
+        col5, col6 = st.columns(2)
+        with col5:
+            loan_dollars = st.number_input(
+                "Loan amount ($)",
+                min_value=1000, max_value=1000000, value=130000, step=1000,
+                help="The full amount requested, in dollars. Example: 130000",
+            )
+            Property_Area = st.selectbox(
+                "Property area", ("Urban", "Semiurban", "Rural")
+            )
+        with col6:
+            Loan_Amount_Term = st.number_input(
+                "Loan term (months)",
+                min_value=12, max_value=480, value=360, step=12,
+                help="360 months is a 30-year loan; 180 months is 15 years.",
+            )
+
+        submitted = st.form_submit_button("Predict", type="primary")
+
+    with st.expander("What do these fields mean?"):
+        st.dataframe(load_csv("informations.csv"), hide_index=True)
+
+    if submitted:
+        # One row, encoded the same way the model was trained (see train_model.py).
+        # The model was trained with the loan amount in thousands of dollars.
+        sample = {
+            "ApplicantIncome": ApplicantIncome,
+            "CoapplicantIncome": CoapplicantIncome,
+            "LoanAmount": loan_dollars / 1000,
+            "Loan_Amount_Term": float(Loan_Amount_Term),
+            "Credit_History": 1.0 if Credit_History == "Yes" else 0.0,
+            "Male": int(Gender == "Male"),
+            "Married_yes": int(Married == "Yes"),
+            "Dependents_0": int(Dependents == "0"),
+            "Dependents_1": int(Dependents == "1"),
+            "Dependents_2": int(Dependents == "2"),
+            "Dependents_3+": int(Dependents == "3+"),
+            "Graduate": int(Education == "Graduate"),
+            "Self_Employed_yes": int(Self_Employed == "Yes"),
+            "Rural": int(Property_Area == "Rural"),
+            "Semiurban": int(Property_Area == "Semiurban"),
+            "Urban": int(Property_Area == "Urban"),
+        }
+
         model = load_model()
         # Put the columns in the exact order the model saw during training
         single_sample = pd.DataFrame([sample])[list(model.feature_names_in_)]
         prediction = model.predict(single_sample)
         probability = model.predict_proba(single_sample)[0][1]
 
-        if prediction[0] == 0:
-            st.error("According to our calculations, you will not get the loan from the bank.")
-            st.image("green-cola-no.gif")
-        elif prediction[0] == 1:
+        st.divider()
+        if prediction[0] == 1:
             st.success("Congratulations!! You will get the loan from the bank.")
-            st.image("6m-rain.gif")
-        st.caption(f"Estimated probability of approval: {probability:.0%}")
+        else:
+            st.error("According to our calculations, you will not get the loan from the bank.")
+
+        m1, m2, m3 = st.columns(3)
+        m1.metric("Chance of approval", f"{probability:.0%}")
+        m2.metric("Loan amount", f"${loan_dollars:,.0f}")
+        m3.metric("Combined monthly income", f"${ApplicantIncome + CoapplicantIncome:,.0f}")
+
+        st.image("6m-rain.gif" if prediction[0] == 1 else "green-cola-no.gif")
